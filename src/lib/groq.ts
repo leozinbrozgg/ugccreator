@@ -221,7 +221,7 @@ Cena: ${cenaNomes[cena]}`;
 export async function gerarRoteiro(jsonProduto: ProdutoJSON): Promise<string> {
   const apiKey = ensureApiKey();
 
-  const text = `Com base neste produto: ${JSON.stringify(jsonProduto)}, gere um roteiro curto de UGC em português focado especificamente em VENDAS e alta conversão para o TikTok Shop. O roteiro deve soar extremamente persuasivo, natural e autêntico, contendo um gancho de vendas forte nos primeiros 3 segundos, destacando o maior benefício comercial do produto e finalizando com uma chamada de ação imperativa de compra direta. Máximo 3 frases. Retorne apenas o texto do roteiro.`;
+  const text = `Com base neste produto: ${JSON.stringify(jsonProduto)}, gere um roteiro curto de UGC em português. O roteiro deve usar um tom extremamente coloquial, simples, cotidiano e natural, como se fosse um criador de conteúdo gravando um vídeo real e espontâneo para o TikTok, falando diretamente com um amigo (evite linguagem corporativa ou comercial formal). Deve conter um gancho forte nos primeiros 3 segundos, destacar de forma prática o benefício do produto e finalizar com uma chamada de ação direta e natural para compra. Máximo 3 frases. Retorne apenas o texto do roteiro.`;
 
   const body = {
     model: MODEL,
