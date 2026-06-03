@@ -129,6 +129,7 @@ export interface HistoryItem {
   prompt_imagem: string;
   prompt_video: string;
   roteiro_ugc: string;
+  movimentos_video?: string;
   json_combinado: CriativoJSON;
   data_criacao: string;
   // Nomes para exibição

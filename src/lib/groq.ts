@@ -1,5 +1,6 @@
 import type { ModeloJSON, ProdutoJSON, AmbienteJSON, CenaID } from '../types';
 import { getApiKey, addUsage } from './storage';
+import { getCena } from './utils';
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct';
@@ -217,16 +218,30 @@ Cena: ${cenaNomes[cena]}`;
   }
 }
 
-// ---- Gerar roteiro UGC ----
-export async function gerarRoteiro(jsonProduto: ProdutoJSON): Promise<string> {
+// ---- Gerar roteiro e movimentos UGC ----
+export async function gerarRoteiroEMovimentos(
+  jsonProduto: ProdutoJSON,
+  cenaId: CenaID
+): Promise<{ roteiro: string; movimentos: string }> {
   const apiKey = ensureApiKey();
+  const cena = getCena(cenaId);
 
-  const text = `Com base neste produto: ${JSON.stringify(jsonProduto)}, gere um roteiro curto de UGC em português. O roteiro deve usar um tom extremamente coloquial, simples, cotidiano e natural, como se fosse um criador de conteúdo gravando um vídeo real e espontâneo para o TikTok, falando diretamente com um amigo (evite linguagem corporativa ou comercial formal). Deve conter um gancho forte nos primeiros 3 segundos, destacar de forma prática o benefício do produto e finalizar com uma chamada de ação direta e natural para compra. Máximo 3 frases. Retorne apenas o texto do roteiro.`;
+  const text = `Com base neste produto: ${JSON.stringify(jsonProduto)} e na cena UGC selecionada: "${cena.nome}" (${cena.descricao}, onde a modelo está ${cena.acao_da_modelo}), gere:
+1. Um roteiro curto de UGC em português. O roteiro deve usar um tom extremamente coloquial, simples, cotidiano e natural, como se fosse um criador de conteúdo gravando um vídeo real e espontâneo para o TikTok, falando diretamente com um amigo (evite linguagem corporativa ou comercial formal). Deve conter um gancho forte nos primeiros 3 segundos, destacar de forma prática o benefício do produto e finalizar com uma chamada de ação direta e natural para compra. Máximo 3 frases.
+2. Recomendações curtas de movimentos de câmera e ações físicas que o criador deve fazer durante a gravação para ilustrar o produto e a cena (por exemplo, "Aproxima o produto do rosto com um sorriso", "Faz um movimento rápido de transição", "Mostra a textura bem de perto").
+
+Retorne obrigatoriamente um JSON seguindo exatamente esta estrutura (sem formatações markdown adicionais, apenas o objeto JSON puro):
+{
+  "roteiro": "Roteiro aqui...",
+  "movimentos": "Descreva aqui os movimentos recomendados de forma concisa..."
+}
+`;
 
   const body = {
     model: MODEL,
     messages: [{ role: 'user', content: text }],
-    max_tokens: 256,
+    response_format: { type: 'json_object' },
+    max_tokens: 512,
   };
 
   const res = await fetch(GROQ_URL, {
@@ -243,7 +258,19 @@ export async function gerarRoteiro(jsonProduto: ProdutoJSON): Promise<string> {
   const data = await res.json();
   addUsage('generate_script', data.usage?.total_tokens || 0);
 
-  return data.choices?.[0]?.message?.content?.trim() || '';
+  const content = data.choices?.[0]?.message?.content || '';
+  try {
+    const parsed = JSON.parse(content);
+    return {
+      roteiro: parsed.roteiro || '',
+      movimentos: parsed.movimentos || '',
+    };
+  } catch {
+    return {
+      roteiro: content,
+      movimentos: 'Grave closes do produto mostrando os detalhes e use movimentos suaves.',
+    };
+  }
 }
 
 // ---- Validar chave ----

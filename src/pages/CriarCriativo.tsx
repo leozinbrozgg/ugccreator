@@ -6,7 +6,7 @@ import { LibrarySelector } from '../components/creator/LibrarySelector';
 import { SceneSelector } from '../components/creator/SceneSelector';
 import { LoadingGenerationState } from '../components/creator/LoadingGenerationState';
 import type { LibraryItem, ItemType, CenaID, CreatorState, CriativoJSON, HistoryItem } from '../types';
-import { gerarPrompts, gerarRoteiro, getErrorMessage } from '../lib/groq';
+import { gerarPrompts, gerarRoteiroEMovimentos, getErrorMessage } from '../lib/groq';
 import { generateId, saveHistoryItem } from '../lib/storage';
 import { getCena } from '../lib/utils';
 
@@ -49,9 +49,9 @@ export function CriarCriativo() {
       const ambiente = state.ambiente!.json_tecnico as Parameters<typeof gerarPrompts>[2];
       const cena = state.cena!;
 
-      const [prompts, roteiro] = await Promise.all([
+      const [prompts, { roteiro, movimentos }] = await Promise.all([
         gerarPrompts(modelo, produto, ambiente, cena),
-        gerarRoteiro(produto),
+        gerarRoteiroEMovimentos(produto, cena),
       ]);
 
       const cenaObj = getCena(cena);
@@ -85,6 +85,7 @@ export function CriarCriativo() {
         prompt_imagem: prompts.prompt_imagem,
         prompt_video: prompts.prompt_video,
         roteiro_ugc: roteiro,
+        movimentos_video: movimentos,
         json_combinado: jsonCombinado,
         data_criacao: new Date().toISOString(),
         modelo_nome: state.modelo!.nome,

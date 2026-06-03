@@ -3,11 +3,11 @@ import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, RefreshCw, Loader2, Copy, Check,
   ExternalLink, Sparkles, User, ShoppingBag, MapPin, Film,
-  Info,
+  Info, Video,
 } from 'lucide-react';
 import { JsonViewer } from '../components/shared/JsonViewer';
 import { getHistory, saveHistoryItem, getLibraryItems } from '../lib/storage';
-import { gerarRoteiro, getErrorMessage } from '../lib/groq';
+import { gerarRoteiroEMovimentos, getErrorMessage } from '../lib/groq';
 import type { ProdutoJSON } from '../types';
 
 export function ResultPreview() {
@@ -17,9 +17,11 @@ export function ResultPreview() {
   const item = history.find((h) => h.id === id);
 
   const [roteiro, setRoteiro] = useState(item?.roteiro_ugc || '');
+  const [movimentos, setMovimentos] = useState(item?.movimentos_video || '');
   const [generatingRoteiro, setGeneratingRoteiro] = useState(false);
   const [roteiroError, setRoteiroError] = useState<string | null>(null);
   const [copiedRoteiro, setCopiedRoteiro] = useState(false);
+  const [copiedMovimentos, setCopiedMovimentos] = useState(false);
 
   if (!item) {
     return (
@@ -46,9 +48,10 @@ export function ResultPreview() {
     setRoteiroError(null);
     try {
       const json = item.json_combinado.produto.json_extraido as ProdutoJSON;
-      const novo = await gerarRoteiro(json);
-      setRoteiro(novo);
-      saveHistoryItem({ ...item, roteiro_ugc: novo });
+      const { roteiro: novoRoteiro, movimentos: novosMovimentos } = await gerarRoteiroEMovimentos(json, item.cena);
+      setRoteiro(novoRoteiro);
+      setMovimentos(novosMovimentos);
+      saveHistoryItem({ ...item, roteiro_ugc: novoRoteiro, movimentos_video: novosMovimentos });
     } catch (err) {
       setRoteiroError(getErrorMessage(err));
     }
@@ -59,6 +62,12 @@ export function ResultPreview() {
     await navigator.clipboard.writeText(roteiro);
     setCopiedRoteiro(true);
     setTimeout(() => setCopiedRoteiro(false), 2000);
+  };
+
+  const handleCopyMovimentos = async () => {
+    await navigator.clipboard.writeText(movimentos);
+    setCopiedMovimentos(true);
+    setTimeout(() => setCopiedMovimentos(false), 2000);
   };
 
   return (
@@ -156,11 +165,11 @@ export function ResultPreview() {
           </div>
         </div>
 
-        {/* ── ROTEIRO UGC ── */}
+        {/* ── ROTEIRO E DIREÇÃO DE VÍDEO UGC ── */}
         <div className="card" style={{ padding: '1.25rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.875rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
             <h2 style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--color-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              Roteiro UGC
+              Roteiro & Vídeo UGC
             </h2>
             <button
               onClick={handleNewRoteiro}
@@ -177,30 +186,80 @@ export function ResultPreview() {
             <p style={{ fontSize: '0.75rem', color: 'var(--color-red-400)', marginBottom: '0.75rem' }}>{roteiroError}</p>
           )}
 
-          {/* Quote block */}
-          <div style={{
-            background: 'linear-gradient(135deg, rgba(124,58,237,0.08), rgba(99,102,241,0.05))',
-            border: '1px solid rgba(124,58,237,0.2)',
-            borderLeft: '3px solid var(--color-purple-600)',
-            borderRadius: '0.875rem',
-            borderTopLeftRadius: '0.25rem',
-            borderBottomLeftRadius: '0.25rem',
-            padding: '1rem 1.125rem',
-            marginBottom: '0.875rem',
-          }}>
-            <p style={{ fontSize: '1rem', color: 'var(--color-text-primary)', lineHeight: 1.7, fontStyle: 'italic' }}>
-              "{roteiro}"
-            </p>
-          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem' }}>
+            
+            {/* Seção Roteiro */}
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <h3 style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+                🎙️ Roteiro (O que falar)
+              </h3>
+              <div style={{
+                background: 'linear-gradient(135deg, rgba(124,58,237,0.08), rgba(99,102,241,0.05))',
+                border: '1px solid rgba(124,58,237,0.2)',
+                borderLeft: '3px solid var(--color-purple-600)',
+                borderRadius: '0.875rem',
+                borderTopLeftRadius: '0.25rem',
+                borderBottomLeftRadius: '0.25rem',
+                padding: '1rem',
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                marginBottom: '0.75rem',
+              }}>
+                <p style={{ fontSize: '0.9375rem', color: 'var(--color-text-primary)', lineHeight: 1.6, fontStyle: 'italic', margin: 0 }}>
+                  "{roteiro}"
+                </p>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <button onClick={handleCopyRoteiro} className="btn btn-primary btn-sm" style={{ gap: '0.375rem', alignSelf: 'flex-start' }}>
+                  {copiedRoteiro ? <Check size={13} /> : <Copy size={13} />}
+                  {copiedRoteiro ? 'Copiado!' : 'Copiar roteiro'}
+                </button>
+              </div>
+            </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <button onClick={handleCopyRoteiro} className="btn btn-primary btn-sm" style={{ gap: '0.375rem' }}>
-              {copiedRoteiro ? <Check size={13} /> : <Copy size={13} />}
-              {copiedRoteiro ? 'Copiado!' : 'Copiar roteiro'}
-            </button>
-            <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-              Use como legenda, narração ou script para seu vídeo UGC
-            </p>
+            {/* Seção Movimentos */}
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <h3 style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+                <Video size={14} color="var(--color-purple-400)" /> Movimentos & Direções (O que gravar)
+              </h3>
+              <div style={{
+                background: 'linear-gradient(135deg, rgba(99,102,241,0.08), rgba(124,58,237,0.05))',
+                border: '1px solid rgba(99,102,241,0.2)',
+                borderLeft: '3px solid var(--color-indigo-500)',
+                borderRadius: '0.875rem',
+                borderTopLeftRadius: '0.25rem',
+                borderBottomLeftRadius: '0.25rem',
+                padding: '1rem',
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                marginBottom: '0.75rem',
+              }}>
+                {movimentos ? (
+                  <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', lineHeight: 1.5, margin: 0 }}>
+                    {movimentos}
+                  </p>
+                ) : (
+                  <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', lineHeight: 1.5, margin: 0, fontStyle: 'italic' }}>
+                    Nenhum movimento gerado. Clique em "Gerar novo" para obter as recomendações de movimento.
+                  </p>
+                )}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <button 
+                  onClick={handleCopyMovimentos} 
+                  disabled={!movimentos}
+                  className="btn btn-secondary btn-sm" 
+                  style={{ gap: '0.375rem', alignSelf: 'flex-start' }}
+                >
+                  {copiedMovimentos ? <Check size={13} /> : <Copy size={13} />}
+                  {copiedMovimentos ? 'Copiado!' : 'Copiar movimentos'}
+                </button>
+              </div>
+            </div>
+
           </div>
         </div>
 
