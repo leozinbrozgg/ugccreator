@@ -22,6 +22,7 @@ export function ResultPreview() {
   const [roteiroError, setRoteiroError] = useState<string | null>(null);
   const [copiedRoteiro, setCopiedRoteiro] = useState(false);
   const [copiedMovimentos, setCopiedMovimentos] = useState(false);
+  const [copiedState, setCopiedState] = useState<Record<string, boolean>>({});
 
   if (!item) {
     return (
@@ -68,6 +69,16 @@ export function ResultPreview() {
     await navigator.clipboard.writeText(movimentos);
     setCopiedMovimentos(true);
     setTimeout(() => setCopiedMovimentos(false), 2000);
+  };
+
+  const handleCopyIndividualJson = async (key: 'modelo' | 'produto' | 'ambiente') => {
+    const jsonVal = item.json_combinado[key]?.json_extraido;
+    if (!jsonVal) return;
+    await navigator.clipboard.writeText(JSON.stringify(jsonVal, null, 2));
+    setCopiedState((prev) => ({ ...prev, [key]: true }));
+    setTimeout(() => {
+      setCopiedState((prev) => ({ ...prev, [key]: false }));
+    }, 2000);
   };
 
   return (
@@ -121,27 +132,58 @@ export function ResultPreview() {
           {/* Composição das 3 imagens */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.625rem', marginBottom: '1rem' }}>
             {[
-              { label: 'Modelo', img: modeloImg, icon: User, color: '#8b5cf6' },
-              { label: 'Produto', img: produtoImg, icon: ShoppingBag, color: '#6366f1' },
-              { label: 'Ambiente', img: ambienteImg, icon: MapPin, color: '#8b5cf6' },
-            ].map(({ label, img, icon: Icon, color }) => (
-              <div key={label} style={{ position: 'relative', borderRadius: '0.75rem', overflow: 'hidden', aspectRatio: '4/5', background: 'var(--color-bg-elevated)', border: '1px solid var(--color-border)' }}>
-                {img ? (
-                  <>
-                    <img src={img} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 55%)' }} />
-                  </>
-                ) : (
-                  <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: `rgba(${color === '#8b5cf6' ? '139,92,246' : '99,102,241'},0.1)` }}>
-                    <Icon size={28} color={color} style={{ opacity: 0.5 }} />
+              { key: 'modelo' as const, label: 'Modelo', img: modeloImg, icon: User, color: '#8b5cf6' },
+              { key: 'produto' as const, label: 'Produto', img: produtoImg, icon: ShoppingBag, color: '#6366f1' },
+              { key: 'ambiente' as const, label: 'Ambiente', img: ambienteImg, icon: MapPin, color: '#8b5cf6' },
+            ].map(({ key, label, img, icon: Icon, color }) => {
+              const hasJson = !!item.json_combinado[key]?.json_extraido;
+              return (
+                <div key={label} style={{ position: 'relative', borderRadius: '0.75rem', overflow: 'hidden', aspectRatio: '4/5', background: 'var(--color-bg-elevated)', border: '1px solid var(--color-border)' }}>
+                  {hasJson && (
+                    <button
+                      onClick={() => handleCopyIndividualJson(key)}
+                      style={{
+                        position: 'absolute',
+                        top: '0.5rem',
+                        right: '0.5rem',
+                        zIndex: 10,
+                        background: 'rgba(15, 23, 42, 0.75)',
+                        backdropFilter: 'blur(4px)',
+                        border: '1px solid rgba(255, 255, 255, 0.15)',
+                        borderRadius: '0.5rem',
+                        padding: '0.3rem 0.5rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.25rem',
+                        color: '#fff',
+                        fontSize: '0.6875rem',
+                        fontWeight: 500,
+                        cursor: 'pointer',
+                        transition: 'all 0.2s',
+                      }}
+                      title={`Copiar JSON do ${label}`}
+                    >
+                      {copiedState[key] ? <Check size={10} color="#4ade80" /> : <Copy size={10} />}
+                      <span>{copiedState[key] ? 'Copiado!' : 'JSON'}</span>
+                    </button>
+                  )}
+                  {img ? (
+                    <>
+                      <img src={img} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 55%)' }} />
+                    </>
+                  ) : (
+                    <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: `rgba(${color === '#8b5cf6' ? '139,92,246' : '99,102,241'},0.1)` }}>
+                      <Icon size={28} color={color} style={{ opacity: 0.5 }} />
+                    </div>
+                  )}
+                  <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0.5rem 0.625rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                    <Icon size={11} color="rgba(255,255,255,0.8)" />
+                    <span style={{ fontSize: '0.6875rem', fontWeight: 600, color: 'rgba(255,255,255,0.9)' }}>{label}</span>
                   </div>
-                )}
-                <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0.5rem 0.625rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                  <Icon size={11} color="rgba(255,255,255,0.8)" />
-                  <span style={{ fontSize: '0.6875rem', fontWeight: 600, color: 'rgba(255,255,255,0.9)' }}>{label}</span>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Banner explicativo */}
