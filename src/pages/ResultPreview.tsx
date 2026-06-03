@@ -23,6 +23,7 @@ export function ResultPreview() {
   const [copiedRoteiro, setCopiedRoteiro] = useState(false);
   const [copiedMovimentos, setCopiedMovimentos] = useState(false);
   const [copiedState, setCopiedState] = useState<Record<string, boolean>>({});
+  const [copiedComplete, setCopiedComplete] = useState(false);
 
   if (!item) {
     return (
@@ -81,6 +82,12 @@ export function ResultPreview() {
     }, 2000);
   };
 
+  const handleCopyCompleteJson = async () => {
+    await navigator.clipboard.writeText(JSON.stringify(item.json_combinado, null, 2));
+    setCopiedComplete(true);
+    setTimeout(() => setCopiedComplete(false), 2000);
+  };
+
   return (
     <div style={{ maxWidth: '840px', margin: '0 auto', padding: '1.5rem' }}>
 
@@ -120,13 +127,23 @@ export function ResultPreview() {
 
         {/* ── REFERÊNCIAS ── */}
         <div className="card" style={{ padding: '1.25rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-            <h2 style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--color-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <h2 style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--color-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', margin: 0 }}>
               Referências analisadas pela IA
             </h2>
-            <span className="badge badge-green">
-              <Sparkles size={10} /> JSON extraído
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <button
+                onClick={handleCopyCompleteJson}
+                className="btn btn-secondary btn-sm"
+                style={{ gap: '0.375rem', padding: '0.3rem 0.6rem' }}
+              >
+                {copiedComplete ? <Check size={12} color="#4ade80" /> : <Copy size={12} />}
+                {copiedComplete ? 'JSON Completo Copiado!' : 'Copiar JSON Completo'}
+              </button>
+              <span className="badge badge-green">
+                <Sparkles size={10} /> JSON extraído
+              </span>
+            </div>
           </div>
 
           {/* Composição das 3 imagens */}
@@ -204,6 +221,14 @@ export function ResultPreview() {
                 Cole o prompt de imagem abaixo em uma ferramenta como Midjourney, FLUX ou Leonardo AI para gerar a imagem final com suas referências.
               </p>
             </div>
+          </div>
+
+          {/* Visualizador de JSON */}
+          <div style={{ marginTop: '1.25rem', borderTop: '1px solid var(--color-border)', paddingTop: '1.25rem' }}>
+            <h3 style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+              ⚙️ JSON Técnico Avançado (Combinado)
+            </h3>
+            <JsonViewer data={item.json_combinado} label="JSON Combinado Completo" />
           </div>
         </div>
 
@@ -382,13 +407,7 @@ export function ResultPreview() {
           </div>
         </div>
 
-        {/* ── JSON TÉCNICO ── */}
-        <div className="card" style={{ padding: '1.25rem' }}>
-          <h2 style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--color-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.875rem' }}>
-            JSON Técnico Avançado
-          </h2>
-          <JsonViewer data={item.json_combinado} label="JSON Combinado Completo" />
-        </div>
+
 
       </div>
     </div>
